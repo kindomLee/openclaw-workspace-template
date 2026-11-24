@@ -15,6 +15,10 @@ exists at that point):
 
 exit 0 = every file passed; exit 1 = some files fell below the ratio — re-extract
 those in slices (split at `## ` headings) and run the gate again. Read-only.
+
+Nothing runs this automatically: the graphify flags only remind the agent. For
+a reliable check, add it to your installed graphify SKILL.md before the
+cache-save step.
 """
 from __future__ import annotations
 

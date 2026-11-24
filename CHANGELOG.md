@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nodes), and `/graphify --update` deletes the old nodes before merging. The
   gate compares old and new node counts per re-extracted file and exits 1 below
   70 %; both graphify flags now tell the agent to run it before the merge step.
+  It does not run on its own: graphify's `/graphify` skill is a separate
+  package, so nothing in this template hooks into its steps, and a written
+  reminder alone has let a collapsed extraction through before. To make it
+  stick, add the gate (and "slice files over ~800 lines at `## ` headings")
+  to your installed graphify `SKILL.md` before its cache-save step.
 - **Removed** `scripts/graphify-warm-cache.sh` and the monthly flag's hint to
   run it. graphify keys its extraction cache by prompt, so the cache the CLI
   fills is not the one the `/graphify` skill reads (every file missed in a
