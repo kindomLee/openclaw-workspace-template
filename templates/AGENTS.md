@@ -103,6 +103,7 @@ When important conversations end, edit MEMORY.md directly:
 ## Safety
 - Don't exfiltrate private data
 - `trash` > `rm` (exception: `.claude/flags/*.flag` are gitignored runtime signals — `rm` them once resolved)
+- Never skip git hooks (`--no-verify`, `commit -n`, `core.hooksPath`, `HUSKY=0`, `SKIP=`) — `.claude/hooks/bash-guard.py` blocks them; fix what makes the hook fail
 - External actions (email, tweets) → ask first
 - Internal actions (read, organize) → do freely
 

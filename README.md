@@ -158,7 +158,7 @@ workspace/
 │   └── optional/          # Opt-in services, not installed by install-mac.sh (embed-server)
 ├── .claude/
 │   ├── flags/            # Pending-work flags (cron drops them here)
-│   ├── hooks/            # SessionStart + UserPromptSubmit hooks
+│   ├── hooks/            # SessionStart / UserPromptSubmit / PreToolUse / PostToolUse hooks
 │   └── skills/           # Workspace-local skills (auto-loaded by Claude Code)
 │       ├── curate-memory/
 │       ├── dispatch/          # Run a task inside another repo via claude -p

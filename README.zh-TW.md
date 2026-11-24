@@ -156,7 +156,7 @@ workspace/
 │   └── optional/          # 選配服務，install-mac.sh 不會裝（embed-server）
 ├── .claude/
 │   ├── flags/            # Pending-work flags（cron 寫到這裡）
-│   ├── hooks/            # SessionStart + UserPromptSubmit hooks
+│   ├── hooks/            # SessionStart / UserPromptSubmit / PreToolUse / PostToolUse hooks
 │   └── skills/           # Workspace-local skills（Claude Code 自動載入）
 │       ├── curate-memory/
 │       ├── dispatch/          # 用 claude -p 把任務派到另一個 repo 執行

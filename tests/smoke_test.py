@@ -161,7 +161,7 @@ def main():
     check((WS / "MEMORY_COMPACT.md").exists(), "MEMORY_COMPACT.md generated (CLAUDE.md wake-up reads it)")
     seed()
 
-    print("hooks (UserPromptSubmit / PostToolUse)")
+    print("hooks (UserPromptSubmit / PreToolUse / PostToolUse)")
     r = hook("memory-search-trigger.py", {"hook_event_name": "UserPromptSubmit",
                                           "prompt": "what did we decide about the auth migration last week?"})
     check(r.returncode == 0 and "additionalContext" in r.stdout, "memory-search-trigger injects recall")
@@ -179,6 +179,11 @@ def main():
                                              "tool_response": {"stdout": ""}})
     check(r.returncode == 0 and len(json.loads(state.read_text())["loops"]) < 400,
           "runtime-friction-monitor prunes a 400+ op session without crashing")
+    bash = lambda cmd: hook("bash-guard.py", {"hook_event_name": "PreToolUse", "tool_name": "Bash",
+                                              "tool_input": {"command": cmd}})
+    blocked, commit_msg = bash("git commit --no-verify -m wip"), bash("git commit -m 'drop -n and --no-verify'")
+    check(blocked.returncode == 2 and "git hooks" in blocked.stderr and commit_msg.returncode == 0,
+          "bash-guard blocks --no-verify, not a commit message that mentions it")
 
     print("scripts")
     check_classify_enforce()

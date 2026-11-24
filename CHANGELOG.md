@@ -29,8 +29,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `templates/CLAUDE.md` says the second correction of a kind must become one.
 - **Fixed** the `smart-wikilinks` Telegram step still used plain `-d text=`
   (missed by the 2026-11-10 sweep); it now uses `--data-urlencode`.
-- **Added** three smoke-test checks (400+ op session, enforce field with a
-  stubbed LLM, extract gate).
+- **Added** `.claude/hooks/bash-guard.py`, a `PreToolUse` hook on Bash that
+  blocks skipping git hooks: `--no-verify`, `git commit -n`,
+  `-c core.hooksPath=…`, `git config core.hooksPath <value>`, and `HUSKY=0` /
+  `SKIP=` in front of git (exit 2 with the reason). Heredoc bodies and quoted
+  strings are not parsed, so a commit message that mentions `--no-verify`
+  passes. It also applies to cron `claude -p` runs. `templates/AGENTS.md`
+  names it under Safety. Existing workspaces: copy the hook and merge the
+  `PreToolUse` block from `templates/.claude/settings.json`.
+- **Added** four smoke-test checks (400+ op session, enforce field with a
+  stubbed LLM, extract gate, bash-guard).
 
 ### Fixed (2026-11-10 — dispatch no longer stalls on refused calls)
 
