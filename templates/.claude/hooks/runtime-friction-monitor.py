@@ -125,6 +125,16 @@ def main() -> int:
     st.setdefault("flagged", [])
     st.setdefault("details", [])
 
+    # Bound per-session state: drop one-off keys once the maps get large (they
+    # are below the loop threshold anyway), so we don't read+write a huge JSON.
+    # Prune BEFORE counting this call: pruning after the increment dropped the
+    # current key (count 1) and the lookup below raised KeyError on every call
+    # once a session passed 400 distinct operations.
+    if len(st["loops"]) > 400:
+        st["loops"] = {k: v for k, v in st["loops"].items() if v >= 2}
+    if len(st["file_edits"]) > 400:
+        st["file_edits"] = {k: v for k, v in st["file_edits"].items() if v >= 2}
+
     st["tool_total"] += 1
     key = _norm_key(tool, ti)
     st["loops"][key] = st["loops"].get(key, 0) + 1
@@ -135,13 +145,6 @@ def main() -> int:
 
     if tool == "Bash":
         st["bash_error_streak"] = st["bash_error_streak"] + 1 if _bash_failed(tr) else 0
-
-    # Bound per-session state: drop one-off keys once the maps get large (they
-    # are below the loop threshold anyway), so we don't read+write a huge JSON.
-    if len(st["loops"]) > 400:
-        st["loops"] = {k: v for k, v in st["loops"].items() if v >= 2}
-    if len(st["file_edits"]) > 400:
-        st["file_edits"] = {k: v for k, v in st["file_edits"].items() if v >= 2}
 
     new_signals: list[str] = []
 

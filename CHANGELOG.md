@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (2026-11-24 — backports: hook crash, graphify collapse, corrections → mechanisms)
+
+- **Fixed** `runtime-friction-monitor.py` raised `KeyError` on every
+  `PostToolUse` once a session passed 400 distinct operations: it pruned
+  one-off keys after counting the current call, which dropped that call's own
+  key before the lookup. It now prunes before counting.
+- **Added** `scripts/graphify-extract-gate.py`. Re-extracting a large file with
+  one subagent collapses it (a 3,000-line `reflections.md` went 192 → 48
+  nodes), and `/graphify --update` deletes the old nodes before merging. The
+  gate compares old and new node counts per re-extracted file and exits 1 below
+  70 %; both graphify flags now tell the agent to run it before the merge step.
+- **Removed** `scripts/graphify-warm-cache.sh` and the monthly flag's hint to
+  run it. graphify keys its extraction cache by prompt, so the cache the CLI
+  fills is not the one the `/graphify` skill reads (every file missed in a
+  291-file test): it spent a full extraction for nothing.
+- **Added** an `enforce` field to `classify-corrections.py`: for each
+  correction the LLM names the cheapest mechanism that would stop it next time
+  (`structure` > `hook` > `test` > `lint` > `doc`) plus a short hint. The
+  review flag asks for that mechanism before a written rule, and
+  `templates/CLAUDE.md` says the second correction of a kind must become one.
+- **Fixed** the `smart-wikilinks` Telegram step still used plain `-d text=`
+  (missed by the 2026-11-10 sweep); it now uses `--data-urlencode`.
+- **Added** three smoke-test checks (400+ op session, enforce field with a
+  stubbed LLM, extract gate).
+
 ### Fixed (2026-11-10 — dispatch no longer stalls on refused calls)
 
 - **Fixed** `dispatch.sh` ran read-only jobs in `default` mode and `--write`

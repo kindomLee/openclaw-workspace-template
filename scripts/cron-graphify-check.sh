@@ -72,8 +72,8 @@ DEL="${CHANGES##*|}"
 if [ "$MODE" = "monthly" ]; then
     write_flag "$WS" "$FLAG_NAME" \
         "graphify: monthly full refresh (new=$NEW, del=$DEL)" \
-        "Optional: bash scripts/graphify-warm-cache.sh to pre-fill the extraction cache via claude -p." \
-        "Then run /graphify memory --update in a Claude Code session and report node count + top god-nodes vs last month." \
+        "Run /graphify memory --update in a Claude Code session and report node count + top god-nodes vs last month." \
+        "Before the merge step, run scripts/graphify-extract-gate.py (see its header); exit 1 = re-extract those files in slices, do not merge." \
         "When done: rm .claude/flags/${FLAG_NAME}.flag"
     echo "[graphify-check] monthly flag written"
     exit 0
@@ -83,6 +83,7 @@ if [ "$NEW" -gt 0 ] || [ "$DEL" -gt 0 ]; then
     write_flag "$WS" "$FLAG_NAME" \
         "graphify: memory/ changed (new=$NEW, del=$DEL)" \
         "Run /graphify memory --update (it refreshes the graph manifest, so the next check reads 0)." \
+        "Before the merge step, run scripts/graphify-extract-gate.py (see its header); exit 1 = re-extract those files in slices, do not merge." \
         "When done: rm .claude/flags/${FLAG_NAME}.flag"
     echo "[graphify-check] flag written: new=$NEW del=$DEL"
 else

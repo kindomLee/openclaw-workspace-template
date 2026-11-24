@@ -121,7 +121,7 @@ echo "$RECENT"
 if [ "$CHANGED" -gt 0 ]; then
   curl -s -X POST "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage" \
     -d chat_id="$TG_CHAT_ID" \
-    -d text="🔗 smart-wikilinks: ${CHANGED} notes updated" \
+    --data-urlencode text="🔗 smart-wikilinks: ${CHANGED} notes updated" \
     >/dev/null 2>&1 || true
 fi
 touch "$MARKER"

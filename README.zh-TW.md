@@ -169,7 +169,7 @@ workspace/
 │   ├── check-external-links.py     # notes/ 外部連結 404/410 > N 就寫 flag
 │   ├── cron-graphify-check.sh      # memory/ 有變動就寫 graph rebuild flag（graphify 選配）
 │   ├── cron-graphify-version-check.sh  # graphifyy 有新版就寫 flag
-│   ├── graphify-warm-cache.sh      # 用 claude -p 先暖 graphify 抽取 cache
+│   ├── graphify-extract-gate.py    # /graphify 重抽後節點數塌掉就擋下 merge
 │   ├── weekly-review-digest.py     # 每週覆審清單（糾正／反思／LEARNINGS）
 │   ├── learnings-archive.py        # 把已解決／stale 的 LEARNINGS 條目移到 memory/archive/
 │   ├── memory-dream.sh    # 每週 "dreaming" — 冷記憶聯想

@@ -51,6 +51,8 @@ PENDING_RETENTION = 500
 MAX_RETRIES = 2
 RETRY_DELAY = 5
 LABELS = {"correction", "clarification", "new_request", "preference", "unclear"}
+# Cheapest mechanism that can stop the same mistake next time, best first.
+ENFORCE = ("structure", "hook", "test", "lint", "doc")
 
 
 def _api_key() -> str | None:
@@ -122,7 +124,18 @@ Classify as exactly one of:
 - preference: a style/preference statement, not an error correction
 - unclear: not enough information to decide
 
-Reply with JSON only: {{"label": "<one of the above>", "confidence": <0..1>, "reason": "<short>"}}
+If it is a correction, also pick how to make sure the same mistake is stopped
+next time. enforce is one of (earlier is better; do not pick a later one if an
+earlier one can work):
+- structure: change a script/tool default or the design so the wrong way no longer exists
+- hook: a Claude Code hook intercepts the action as it happens (e.g. PreToolUse blocks a command)
+- test: a test or CI check (file state, output format, values)
+- lint: a deliverable lint (fixed word list, a regex can tell)
+- doc: needs judgement, can only be a written rule
+enforce_hint names the concrete thing to block (a few words). Not a correction:
+enforce = "n/a", enforce_hint empty.
+
+Reply with JSON only: {{"label": "<one of the above>", "confidence": <0..1>, "reason": "<short>", "enforce": "<structure|hook|test|lint|doc|n/a>", "enforce_hint": "<short>"}}
 No other text."""
     raw = call_llm(prompt, api_key)
     m = re.search(r"\{[\s\S]*\}", raw)
@@ -139,7 +152,13 @@ No other text."""
         conf = float(obj.get("confidence", 0.0))
     except (TypeError, ValueError):
         conf = 0.0
-    return {"label": label, "confidence": max(0.0, min(1.0, conf)), "reason": str(obj.get("reason", ""))[:40]}
+    enforce = obj.get("enforce")
+    if label != "correction":
+        enforce = "n/a"
+    elif enforce not in ENFORCE:
+        enforce = "doc"
+    return {"label": label, "confidence": max(0.0, min(1.0, conf)), "reason": str(obj.get("reason", ""))[:40],
+            "enforce": enforce, "enforce_hint": str(obj.get("enforce_hint") or "")[:60]}
 
 
 def main() -> int:
@@ -185,7 +204,7 @@ def main() -> int:
         is_candidate = cls["label"] == "correction" and cls["confidence"] >= CONF_THRESHOLD
         e["status"] = "candidate" if is_candidate else "discarded"
         print(f"  [{cls['label']:12} {cls['confidence']:.2f}] {e.get('user_msg','')[:50]}"
-              + ("  -> CANDIDATE" if is_candidate else ""))
+              + (f"  -> CANDIDATE (enforce={cls['enforce']}: {cls['enforce_hint']})" if is_candidate else ""))
         if is_candidate:
             uid = e.get("ts", "") + e.get("session_id", "")
             new_candidates.append({
@@ -235,8 +254,11 @@ def _write_flag(n: int) -> None:
         "flag: correction-candidates",
         "producer: scripts/classify-corrections.py",
         f"identity: corr:{today}",
-        "verify: review each candidate in observations.jsonl; promote the ones "
-        "worth remembering into your feedback notes, mark the rest rejected, then rm this flag.",
+        "verify: review each candidate in observations.jsonl. For one worth keeping whose "
+        "classification.enforce is not doc, build that mechanism first (hook / test / lint / "
+        "script change) and leave at most a one-line rule pointing at it; only doc ones go into "
+        "your feedback notes. The second correction of the same kind must become a mechanism. "
+        "Mark the rest rejected, then rm this flag.",
         "",
         f"The classifier surfaced {n} high-confidence correction candidate(s) ({today}) for review.",
         "",

@@ -171,7 +171,7 @@ workspace/
 │   ├── check-external-links.py     # Flag when notes/ external URLs 404/410 > N
 │   ├── cron-graphify-check.sh      # Flag a graph rebuild when memory/ changed (optional graphify)
 │   ├── cron-graphify-version-check.sh  # Flag when a newer graphifyy is out
-│   ├── graphify-warm-cache.sh      # Pre-fill graphify's extraction cache via claude -p
+│   ├── graphify-extract-gate.py    # Block a /graphify merge when a re-extracted file collapsed
 │   ├── weekly-review-digest.py     # Weekly review checklist (corrections / reflections / LEARNINGS)
 │   ├── learnings-archive.py        # Move resolved / stale LEARNINGS entries to memory/archive/
 │   ├── memory-dream.sh    # Weekly "dreaming" — cold memory association

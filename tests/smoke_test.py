@@ -98,6 +98,46 @@ def hook(name, event):
     return run(cmd, env={"CLAUDE_PROJECT_DIR": str(WS)}, stdin=json.dumps(payload))
 
 
+def check_classify_enforce():
+    """The LLM's enforce pick is kept for corrections, normalised otherwise (LLM stubbed)."""
+    import importlib.util
+    import types
+    sys.modules.setdefault("httpx", types.ModuleType("httpx"))  # only call_llm uses it
+    spec = importlib.util.spec_from_file_location("cc", WS / "scripts/classify-corrections.py")
+    cc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cc)
+
+    def classify(reply):
+        cc.call_llm = lambda *a, **kw: reply
+        return cc.classify({"prev_action": "rm notes/a.md", "user_msg": "use trash, not rm"}, "key")
+
+    ok = classify('{"label":"correction","confidence":0.9,"enforce":"hook","enforce_hint":"block rm"}')
+    check(ok["enforce"] == "hook" and ok["enforce_hint"] == "block rm"
+          and classify('{"label":"correction","confidence":0.9,"enforce":"magic"}')["enforce"] == "doc"
+          and classify('{"label":"new_request","confidence":0.9,"enforce":"hook"}')["enforce"] == "n/a",
+          "classify-corrections tags corrections with an enforce mechanism")
+
+
+def check_graphify_gate():
+    """A re-extracted file that collapsed (192 -> 48 nodes) blocks the merge; a healthy one passes."""
+    out = TMP / "gate/graphify-out"
+    out.mkdir(parents=True)
+    root = str(TMP / "gate/memory")
+    nodes = lambda path, n: [{"source_file": path, "id": f"{path}#{i}"} for i in range(n)]
+    (out / ".graphify_root").write_text(root)
+    (out / "graph.json").write_text(json.dumps({"nodes": nodes("reflections.md", 192) + nodes("a.md", 10)}))
+    (out / ".graphify_uncached.txt").write_text(f"{root}/reflections.md\n{root}/a.md\n")
+    gate = ["python3", str(WS / "scripts/graphify-extract-gate.py")]
+    (out / ".graphify_semantic_new.json").write_text(json.dumps(
+        {"nodes": nodes(f"{root}/reflections.md", 48) + nodes(f"{root}/a.md", 12)}))
+    bad = run(gate, cwd=out.parent)
+    (out / ".graphify_semantic_new.json").write_text(json.dumps(
+        {"nodes": nodes(f"{root}/reflections.md", 210) + nodes(f"{root}/a.md", 12)}))
+    good = run(gate, cwd=out.parent)
+    check(bad.returncode == 1 and "x reflections.md: 192 -> 48" in bad.stdout and good.returncode == 0,
+          "graphify-extract-gate blocks a collapsed re-extract, passes a healthy one")
+
+
 def plist_jobs():
     for p in sorted((WS / "cron/launchd").glob("*.plist")):
         d = plistlib.loads(p.read_bytes())
@@ -132,6 +172,17 @@ def main():
     r = hook("runtime-friction-monitor.py", {"hook_event_name": "PostToolUse", "tool_name": "Bash",
                                              "tool_input": {"command": "ls"}, "tool_response": {"stdout": ""}})
     check(r.returncode == 0, "runtime-friction-monitor exits 0")
+    state = HOME / ".claude/state/friction/big.json"
+    state.write_text(json.dumps({"loops": {f"Bash|op{i}": 1 for i in range(401)}}))
+    r = hook("runtime-friction-monitor.py", {"session_id": "big", "hook_event_name": "PostToolUse",
+                                             "tool_name": "Bash", "tool_input": {"command": "new op"},
+                                             "tool_response": {"stdout": ""}})
+    check(r.returncode == 0 and len(json.loads(state.read_text())["loops"]) < 400,
+          "runtime-friction-monitor prunes a 400+ op session without crashing")
+
+    print("scripts")
+    check_classify_enforce()
+    check_graphify_gate()
 
     print("scheduled jobs, as launchd runs them")
     names = []

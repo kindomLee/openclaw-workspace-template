@@ -86,6 +86,11 @@ tag so hybrid search can boost correctly:
 
 See `AGENTS.md § Correction Routing` for the full decision table.
 
+Before adding a written rule, ask whether a mechanism can enforce it instead
+(script/tool default > hook > test > lint > text). `classify-corrections.py`
+suggests one per candidate in `classification.enforce`; the second correction
+of the same kind must become a mechanism.
+
 ## Memory Authority Ladder
 
 When two sources disagree, **lower rank cannot override higher rank** — it can only supplement:
