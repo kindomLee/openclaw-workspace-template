@@ -252,8 +252,11 @@ def main():
     fake = TMP / "fake-claude"
     fake.mkdir()
     (fake / "claude").write_text(
-        '#!/bin/bash\necho "$*" > "$FAKE_ARGS"\n'
+        '#!/bin/bash\necho "cwd=$PWD $*" > "$FAKE_ARGS"\n'
         """echo '{"type":"system","subtype":"init"}'\n"""
+        """echo '{"type":"assistant","parent_tool_use_id":null,"message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"pytest -q"}}]}}'\n"""
+        """echo '{"type":"user","message":{"content":[{"type":"tool_result","is_error":true,"content":"Permission to use Bash has been denied because Claude Code is running in dont ask mode."}]}}'\n"""
+        '[ -n "${FAKE_SLEEP:-}" ] && sleep "$FAKE_SLEEP"\n'
         '[ "$FAKE" = none ] && exit 0\n'
         """echo '{"type":"result","is_error":false,"session_id":"s1","num_turns":40,"result":"x","permission_denials":[{"tool_name":"Bash","tool_input":{"command":"sed -i x"}}]}'\n"""
         """echo '{"type":"result","is_error":false,"session_id":"s1","num_turns":1,"result":"done","permission_denials":[]}'\n""")
@@ -267,6 +270,40 @@ def main():
           "dispatch merges every result event: denials kept, turns summed"
           + ("" if r.returncode == 0 else f" (rc={r.returncode} {r.stderr.strip()[-200:]})"))
     check("--permission-mode dontAsk" in args and "stream-json" in args, "dispatch runs dontAsk and streams events")
+    st = run(["bash", disp[1], "--status"], env=env)
+    check(st.returncode == 0 and "1 calls" in st.stdout and "denied 1" in st.stdout
+          and "last: Bash(pytest -q)" in st.stdout and "finished" in st.stdout,
+          f"dispatch --status summarizes the newest run ({st.stdout.strip()[-200:]})")
+    r = run(disp, env={**env, "FAKE_SLEEP": "3", "DISPATCH_HEARTBEAT": "1"})
+    check(r.returncode == 0 and "progress: " in r.stdout and "silent" in r.stdout,
+          "dispatch prints progress lines while the run is going")
+    # --worktree: a repo whose origin is a local bare clone
+    wr, origin = TMP / "wt-repo", TMP / "wt-origin.git"
+    g = lambda *a, cwd=wr: run(["git", *a], cwd=cwd)
+    wr.mkdir()
+    g("init", "-q", "-b", "main"); (wr / "f").write_text("1\n")
+    g("add", "f"); g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "c1")
+    run(["git", "clone", "-q", "--bare", str(wr), str(origin)], cwd=TMP)
+    g("remote", "add", "origin", str(origin)); g("fetch", "-q", "origin"); g("remote", "set-head", "origin", "-a")
+    wdisp = ["bash", disp[1], "--repo", str(wr), "--worktree", "t1", "task"]
+    r = run(wdisp, env=env)
+    wt = TMP / "wt-repo-wt" / "t1"
+    args = (TMP / "fake-args").read_text() if r.returncode == 0 else ""
+    check(r.returncode == 0 and f"cwd={wt} " in args and "from origin/main" in r.stdout
+          and g("branch", "--show-current", cwd=wt).stdout.strip() == "t1",
+          "dispatch --worktree creates <repo>-wt/<name> on a new branch from origin's default and runs there"
+          + ("" if r.returncode == 0 else f" (rc={r.returncode} {r.stderr.strip()[-200:]})"))
+    r = run(wdisp, env=env)
+    check(r.returncode == 0 and "(reused" in r.stdout, "dispatch --worktree reuses an existing worktree")
+    r = run(["bash", disp[1], "--repo", str(wr), "--worktree", "t2", "--branch", "feat/t2", "task"], env=env)
+    check(r.returncode == 0 and g("branch", "--show-current", cwd=TMP / "wt-repo-wt" / "t2").stdout.strip() == "feat/t2",
+          "dispatch --worktree --branch names the branch separately from the directory")
+    r = run(disp[:-1] + ["--settings", '{"includeCoAuthoredBy": false}', "--append-system-prompt-file", "/x/map.txt", "task"], env=env)
+    args = (TMP / "fake-args").read_text() if r.returncode == 0 else ""
+    check('--settings {"includeCoAuthoredBy": false}' in args and "--append-system-prompt-file /x/map.txt" in args,
+          "dispatch passes --settings and --append-system-prompt-file through to claude")
+    r = run(["bash", disp[1], "--repo", str(wr), "--worktree", "../x", "task"], env=env)
+    check(r.returncode == 2, "dispatch --worktree rejects names with ..")
     r = run(disp, env={**env, "FAKE": "none"})
     check(r.returncode == 1, "dispatch exits 1 when the stream has no result event")
     r = run(disp[:-1] + ["--auto", "--write", "task"], env=env)

@@ -117,6 +117,42 @@ checking the repo between stages. Write "do this stage, then stop and report"
 in each brief, and use deny rules as the backstop for actions that belong to
 a later stage.
 
+## Worktrees
+
+`--worktree <name>` runs the task in `<repo>-wt/<name>` instead of the repo's
+own checkout, so the user's checkout (and whatever branch it is on) stays
+untouched and parallel jobs don't collide. A new worktree is made after
+`git fetch`, on a new branch `<name>` with no upstream, from origin's default
+branch (or `--base <ref>`); `--branch <name>` names the branch apart from the
+directory. An existing one is reused, so pass the same name with `--resume`
+for later stages. Dispatch never removes worktrees: after the
+branch is merged, `git -C <repo> worktree remove <repo>-wt/<name>`.
+
+- The main checkout's trust carries over: its project allow rules and hooks
+  applied in a fresh worktree (Claude Code 2.1.332).
+- Only committed files are there. Untracked local config or notes in the main
+  checkout are missing.
+- User settings aren't loaded, so a user-level `includeCoAuthoredBy: false`
+  doesn't apply. If the job may commit, pass it with `--settings` (merge any
+  hook into the same JSON).
+
+## Watching a long run
+
+Every `$DISPATCH_HEARTBEAT` seconds (default 60, `0` turns it off) the script
+prints one line:
+
+```
+progress: 12m3s · 41 calls (+18 in subagents) · denied 2 · last: Bash(pytest -q tests/) · silent 95s
+```
+
+`denied` counts calls refused so far (they also land in `permission_denials`
+at the end). `silent` is how long the stream has had no new event; a long
+silence with the same last call means one slow command or a stuck step.
+`dispatch.sh --status [file]` prints the same line plus the last five calls
+for the newest run, or for any stream-json file you give it, while it runs or
+afterwards. When the job runs in the background, read its output file or run
+`--status` instead of opening the raw stream.
+
 ## Following up in the target's own memory
 
 If the target has its own memory workflow (for example a `/curate-memory`
@@ -137,7 +173,7 @@ whatever it's given.
 The child's report is a claim. Check `git log`, `git status`, `git diff` in
 the target, re-run one of the checks it says passed, and read the denied
 commands. Every run keeps its event stream (`<log>.stream`, one JSON event per
-line, so you can `tail -f` a long run) and the result JSON under
+line; `--status` summarizes it) and the result JSON under
 `$DISPATCH_LOG_DIR` (default `~/.cache/dispatch`).
 
 `total_cost_usd` in the JSON is an API-price estimate. With a Claude

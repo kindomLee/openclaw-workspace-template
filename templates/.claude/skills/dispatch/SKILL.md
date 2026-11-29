@@ -31,16 +31,27 @@ $D --repo <dir> --write --allow 'Bash(pytest:*)' "<task>"  # extra tools, one ru
 $D --repo <dir> --write --auto "<task>"                    # classifier approves the rest; can write .claude/specs (guides/dispatch.md first)
 $D --repo <dir> --src <other dir> "<task>"                 # extra readable, not writable, dir
 $D --repo <dir> --resume <session_id> "<follow-up>"        # same session, keeps its context
+$D --repo <dir> --worktree <name> --write "<task>"         # in <repo>-wt/<name>, new branch from origin's default
+$D --repo <dir> --worktree <name> --resume <id> "<next>"   # same worktree, later stage
+$D --repo <dir> --worktree 181-x --branch feat/181-x --write --settings '{"includeCoAuthoredBy": false}' "<task>"
+                                                           # branch named apart from the dir; one JSON for all --settings
+$D --status                                                # progress + last 5 calls of the newest run
 ```
+
+Use `--worktree` for any job that changes code, so the user's own checkout and
+branch stay untouched. It never removes the worktree; tell the user the path.
 
 Write the task like a ticket: what to do, what "done" means, what to report
 back (a table, file paths, the commands it ran and their output). End with
 "stop when done and report" for anything multi-step. Put any facts the target
 needs from this workspace's memory into the task — it can't see it.
 
-Long jobs: run with `run_in_background`, tell the user it's dispatched and
-the session_id. To check progress, read the last lines of the `stream:` file
-the script prints (one JSON event per line: tool calls, results, denials).
+Long jobs: run with `run_in_background` and tell the user it's dispatched.
+The script prints a `progress:` line every 60 s (`DISPATCH_HEARTBEAT`):
+elapsed, tool calls, refused calls, the last call, seconds since the last
+event. To check on it, read the latest `progress:` line in the job's output or
+run `$D --status`; pass that line on when the user asks how it's going. A
+growing `silent` count with the same last call means it's stuck on one step.
 
 ## 3. Follow up in the same session
 
