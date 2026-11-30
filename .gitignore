@@ -5,3 +5,6 @@ cron/logs/
 # Python
 __pycache__/
 *.pyc
+
+# Personal auto-memory (lives in the source workspace, never in the template)
+.claude/auto-memory/
