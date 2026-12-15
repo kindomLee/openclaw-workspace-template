@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-15
+
+### Added (2026-12-15 — contributing guide)
+
+- **Added** `CONTRIBUTING.md`: repo layout, bug-report checklist, the smoke
+  test and pre-commit setup, changelog and **Upgrading** note conventions, and
+  the rule that nothing personal goes into the template.
+
 ### Changed (2026-11-24 — backports: hook crash, graphify collapse, corrections → mechanisms)
 
 - **Fixed** `runtime-friction-monitor.py` raised `KeyError` on every
@@ -912,7 +920,8 @@ only wake the LLM when something actually needs judgment.
 
 ---
 
-[Unreleased]: https://github.com/kindomLee/openclaw-workspace-template/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/kindomLee/openclaw-workspace-template/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/kindomLee/openclaw-workspace-template/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/kindomLee/openclaw-workspace-template/compare/v2.2.0...v3.0.0
 [2.4.0]: #240---2026-04-10
 [2.3.0]: #230---2026-03-28
